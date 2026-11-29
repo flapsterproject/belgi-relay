@@ -1,0 +1,20 @@
+name: diag
+on:
+  repository_dispatch:
+    types: [diag]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TOKEN: ${{ secrets.BELGI_TOKEN }}
+        run: |
+          B=https://ta.belgi.com.tm
+          for v in 2.11.0 2.15.4; do
+            for p in "/api/v3/balance?lang=tk" "/api/v6/balance?service=tmcell" "/api/v6/telecom/balance?service=tmcell" "/api/v8/saved-numbers/balances" "/api/v6/saved-numbers?home-page=1" "/api/v7/services"; do
+              r=$(curl -s -o /tmp/r.bin -w "%{http_code} %{size_download}" -m 20 -H "Authorization: Bearer ${TOKEN}" -H "User-Agent: Toleg/$v (Android 11; samsung SM-A105F; okhttp/3.12.13)" -H "App-Os: Android" -H "Os-Version: 11 (R)" -H "App-Version: $v" "$B$p")
+              tags=$(python3 -c "d=open('/tmp/r.bin','rb').read(); print(d[:1].hex() if d else '-', 'json' if d[:1] in (b'{',b'[') else 'bin')")
+              echo "DIAG try v=$v $p -> $r first=$tags"
+              sleep 1
+            done
+          done
