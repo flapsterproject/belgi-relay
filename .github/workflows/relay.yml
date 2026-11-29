@@ -50,16 +50,23 @@ jobs:
           POLL=$(field poll);      POLL="${POLL:-20}"
           SERIES=""
 
-          read_balance() {
+          # Same call as the current Toleg app (2.15.x). The old v3 endpoint the
+          # bot used until 29.11 got the token cut off with 429 every evening;
+          # it stays only as a fallback.
+          fetch() {   # $1=path $2=app version
             code=$(curl -s -o /tmp/b.bin -w "%{http_code}" -m 20 \
               -H "Authorization: Bearer ${TOKEN}" \
-              -H "User-Agent: Toleg/2.11.0 (Android 11; samsung SM-A105F; okhttp/3.12.13)" \
+              -H "User-Agent: Toleg/$2 (Android 11; samsung SM-A105F; okhttp/3.12.13)" \
               -H "App-Os: Android" -H "Os-Version: 11 (R)" \
-              -H "App-Version: 2.11.0" -H "Accept-Encoding: gzip" \
-              "https://ta.belgi.com.tm/api/v3/balance?lang=tk" 2>/dev/null) || code="000"
+              -H "App-Version: $2" -H "Accept-Encoding: gzip" \
+              "https://ta.belgi.com.tm$1" 2>/dev/null) || code="000"
             echo "$code" > /tmp/code
             [ "$code" = "200" ] || return 1
             strings /tmp/b.bin 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+' | head -1
+          }
+          read_balance() {
+            fetch "/api/v6/balance?service=tmcell" 2.15.4 && return 0
+            fetch "/api/v3/balance?lang=tk" 2.11.0
           }
 
           # The ONLY thing that leaves this job. Encrypted, so the artifact is
